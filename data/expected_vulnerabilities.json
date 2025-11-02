@@ -1,0 +1,200 @@
+{
+  "description": "해커톤 데모용 예상 취약점 데이터 - 각 취약한 샘플 파일에서 탐지되어야 할 취약점 목록",
+  "test_cases": {
+    "hardcoded_secrets.py": {
+      "expected_count": 8,
+      "vulnerabilities": [
+        {
+          "type": "aws_access_key",
+          "severity": "CRITICAL",
+          "description": "하드코딩된 AWS Access Key"
+        },
+        {
+          "type": "aws_secret_key",
+          "severity": "CRITICAL",
+          "description": "하드코딩된 AWS Secret Key"
+        },
+        {
+          "type": "github_token",
+          "severity": "HIGH",
+          "description": "GitHub Personal Access Token"
+        },
+        {
+          "type": "api_key",
+          "severity": "HIGH",
+          "description": "API 키 하드코딩"
+        },
+        {
+          "type": "database_password",
+          "severity": "CRITICAL",
+          "description": "데이터베이스 연결 문자열에 비밀번호 포함"
+        },
+        {
+          "type": "jwt_token",
+          "severity": "HIGH",
+          "description": "JWT 토큰 하드코딩"
+        },
+        {
+          "type": "password",
+          "severity": "MEDIUM",
+          "description": "일반 비밀번호 하드코딩"
+        },
+        {
+          "type": "private_key",
+          "severity": "CRITICAL",
+          "description": "개인 키 하드코딩"
+        }
+      ]
+    },
+    "sql_injection.py": {
+      "expected_count": 5,
+      "vulnerabilities": [
+        {
+          "type": "sql_injection_fstring",
+          "severity": "CRITICAL",
+          "description": "f-string을 사용한 SQL 쿼리 생성"
+        },
+        {
+          "type": "sql_injection_concat",
+          "severity": "CRITICAL",
+          "description": "문자열 연결을 사용한 SQL 쿼리"
+        },
+        {
+          "type": "sql_injection_percent",
+          "severity": "CRITICAL",
+          "description": "% 포맷팅을 사용한 SQL 쿼리"
+        },
+        {
+          "type": "sql_injection_format",
+          "severity": "CRITICAL",
+          "description": ".format()을 사용한 SQL 쿼리"
+        },
+        {
+          "type": "sql_injection_raw",
+          "severity": "HIGH",
+          "description": "ORM raw() 메서드의 안전하지 않은 사용"
+        }
+      ]
+    },
+    "path_traversal.py": {
+      "expected_count": 4,
+      "vulnerabilities": [
+        {
+          "type": "path_traversal_direct",
+          "severity": "HIGH",
+          "description": "사용자 입력을 직접 파일 경로에 사용"
+        },
+        {
+          "type": "path_traversal_join",
+          "severity": "HIGH",
+          "description": "os.path.join()의 안전하지 않은 사용"
+        },
+        {
+          "type": "path_traversal_parent",
+          "severity": "HIGH",
+          "description": "상위 디렉토리 접근 (../)"
+        },
+        {
+          "type": "path_traversal_absolute",
+          "severity": "MEDIUM",
+          "description": "절대 경로 우회 가능성"
+        }
+      ]
+    },
+    "insecure_deserialization.py": {
+      "expected_count": 4,
+      "vulnerabilities": [
+        {
+          "type": "pickle_loads",
+          "severity": "CRITICAL",
+          "description": "pickle.loads()의 안전하지 않은 사용"
+        },
+        {
+          "type": "eval_usage",
+          "severity": "CRITICAL",
+          "description": "eval()을 통한 코드 실행"
+        },
+        {
+          "type": "exec_usage",
+          "severity": "CRITICAL",
+          "description": "exec()를 통한 임의 코드 실행"
+        },
+        {
+          "type": "yaml_unsafe",
+          "severity": "HIGH",
+          "description": "yaml.load() 사용 (safe_load 대신)"
+        }
+      ]
+    }
+  },
+  "severity_distribution": {
+    "total": 21,
+    "CRITICAL": 11,
+    "HIGH": 7,
+    "MEDIUM": 3,
+    "LOW": 0
+  },
+  "scanner_coverage": {
+    "pattern_detector": {
+      "primary_targets": ["hardcoded_secrets.py"],
+      "expected_detections": 8
+    },
+    "bandit": {
+      "primary_targets": ["insecure_deserialization.py", "sql_injection.py"],
+      "expected_detections": 7
+    },
+    "semgrep": {
+      "primary_targets": ["sql_injection.py", "path_traversal.py"],
+      "expected_detections": 9
+    },
+    "sql_injection_detector": {
+      "primary_targets": ["sql_injection.py"],
+      "expected_detections": 5
+    }
+  },
+  "test_scenarios": [
+    {
+      "name": "전체 스캔",
+      "description": "모든 취약한 샘플 파일을 한 번에 스캔",
+      "files": [
+        "hardcoded_secrets.py",
+        "sql_injection.py",
+        "path_traversal.py",
+        "insecure_deserialization.py"
+      ],
+      "expected_total_issues": 21
+    },
+    {
+      "name": "심각도 필터링",
+      "description": "CRITICAL만 보고",
+      "severity_threshold": "CRITICAL",
+      "expected_count": 11
+    },
+    {
+      "name": "개별 스캐너 검증",
+      "description": "각 스캐너가 제대로 동작하는지 확인",
+      "tests": [
+        {
+          "scanner": "pattern_detector",
+          "file": "hardcoded_secrets.py",
+          "expected_min": 8
+        },
+        {
+          "scanner": "sql_injection_detector",
+          "file": "sql_injection.py",
+          "expected_min": 5
+        }
+      ]
+    }
+  ],
+  "performance_benchmarks": {
+    "target_scan_time_per_file": "< 5 seconds",
+    "target_total_time": "< 15 seconds",
+    "acceptable_memory_usage": "< 200MB"
+  },
+  "notes": [
+    "이 데이터는 해커톤 데모 및 테스트 검증용입니다",
+    "실제 스캔 결과는 스캐너 버전과 설정에 따라 다를 수 있습니다",
+    "새로운 취약점 패턴을 추가할 때 이 파일도 업데이트하세요"
+  ]
+}
