@@ -39,8 +39,8 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 ### 초기 설정
 ```bash
 # 가상환경 생성
-python -m venv venv
-source venv/bin/activate  # Windows: venv\Scripts\activate
+python -m venv .venv
+source .venv/bin/activate  # Windows: .venv\Scripts\activate
 
 # 의존성 설치
 pip install -r requirements.txt
