@@ -1,10 +1,23 @@
 # CLAUDE.md
 
-이 파일은 Claude Code (claude.ai/code)가 이 저장소에서 작업할 때 참고할 가이드를 제공합니다.
+This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
 
 ---
 
 ## 프로젝트 개요
+
+**⚠️ 현재 상태**: 이 프로젝트는 초기 설정 단계입니다. 폴더 구조와 설정 파일은 준비되었으나, 핵심 구현 코드는 아직 작성되지 않았습니다.
+
+### 구현을 시작하려면
+
+1. 가상환경 설정 및 의존성 설치 (아래 "개발 명령어" 섹션 참조)
+2. `prompts/` 디렉토리의 마크다운 파일을 01번부터 순서대로 읽고 구현
+3. 각 단계마다 `data/expected_vulnerabilities.json`을 참고하여 기대값 확인
+4. `mcp_config.json`의 설정값들을 코드에서 활용
+
+---
+
+## 프로젝트 설명
 
 **Simple Security Scanner MCP** - 코드 파일의 보안 분석을 수행하고 초보자도 이해하기 쉬운 보안 취약점 설명을 제공하는 Model Context Protocol 서버입니다.
 
@@ -26,8 +39,8 @@
 ### 초기 설정
 ```bash
 # 가상환경 생성
-python -m venv venv
-source venv/bin/activate  # Windows: venv\Scripts\activate
+python -m venv .venv
+source .venv/bin/activate  # Windows: .venv\Scripts\activate
 
 # 의존성 설치
 pip install -r requirements.txt
@@ -89,6 +102,47 @@ semgrep --config=auto src/
 
 ---
 
+## 개발 워크플로우
+
+### 단계별 구현 순서
+
+이 프로젝트는 `prompts/` 디렉토리의 마크다운 파일들을 순서대로 따라 구현하도록 설계되었습니다:
+
+1. **01_setup_mcp_server.md** - MCP 서버 기본 구조 (`src/server.py`)
+2. **02_pattern_detector.md** - 정규표현식 기반 패턴 탐지기 (`src/scanner/pattern_detector.py`)
+3. **03_bandit_wrapper.md** - Bandit 도구 통합 (`src/scanner/bandit_wrapper.py`)
+4. **04_sql_injection_detector.md** - SQL 인젝션 탐지기 (`src/scanner/sql_injection.py`)
+5. **05_formatter.md** - 결과 포매팅 및 설명 생성 (`src/formatter.py`)
+6. **06_semgrep_wrapper.md** - Semgrep 도구 통합 (`src/scanner/semgrep_wrapper.py`)
+7. **07_vulnerable_samples.md** - 데모용 취약한 코드 샘플 작성
+8. **08_demo_script.md** - 데모 실행 스크립트 (`demo/demo_script.py`)
+9. **09_tests.md** - 테스트 코드 작성 (`tests/`)
+10. **10_integration.md** - 최종 통합 및 검증
+
+각 prompt 파일에는 해당 컴포넌트의 상세한 요구사항과 구현 가이드가 포함되어 있습니다.
+
+### 검증 데이터
+
+- **data/expected_vulnerabilities.json**: 각 취약한 샘플 파일에서 탐지되어야 할 취약점의 전체 목록
+  - 총 21개의 취약점 (CRITICAL: 11개, HIGH: 7개, MEDIUM: 3개)
+  - 4개의 샘플 파일 (hardcoded_secrets.py, sql_injection.py, path_traversal.py, insecure_deserialization.py)
+  - 각 스캐너별 기대 탐지 개수
+  - 성능 벤치마크 목표
+
+이 파일을 참조하여 구현이 완료되었는지, 모든 취약점이 제대로 탐지되는지 검증할 수 있습니다.
+
+### 설정 파일
+
+- **mcp_config.json**: MCP 서버의 모든 설정이 정의되어 있음
+  - 각 스캐너의 활성화 여부 및 옵션
+  - 심각도 임계값
+  - 포매터 템플릿
+  - 성능 및 로깅 설정
+
+- **.env.example**: 환경 변수 템플릿 (실제 사용 시 .env로 복사)
+
+---
+
 ## 프로젝트 아키텍처
 
 ### 디렉토리 구조
@@ -96,28 +150,44 @@ semgrep --config=auto src/
 ```
 garibong-mcp-project/
 ├── src/
-│   ├── server.py              # MCP 서버 진입점
+│   ├── server.py              # MCP 서버 진입점 (미구현)
 │   ├── scanner/               # 보안 스캐너 모듈
-│   │   ├── __init__.py
-│   │   ├── pattern_detector.py    # 정규표현식 기반 패턴 탐지
-│   │   ├── sql_injection.py       # SQL 인젝션 탐지기
-│   │   ├── bandit_wrapper.py      # Bandit 통합
-│   │   └── semgrep_wrapper.py     # Semgrep 통합
-│   ├── formatter.py           # 결과 포매팅 및 설명 생성
-│   └── utils.py               # 공통 유틸리티
+│   │   ├── __init__.py        # (미구현)
+│   │   ├── pattern_detector.py    # 정규표현식 기반 패턴 탐지 (미구현)
+│   │   ├── sql_injection.py       # SQL 인젝션 탐지기 (미구현)
+│   │   ├── bandit_wrapper.py      # Bandit 통합 (미구현)
+│   │   └── semgrep_wrapper.py     # Semgrep 통합 (미구현)
+│   ├── formatter.py           # 결과 포매팅 및 설명 생성 (미구현)
+│   └── utils.py               # 공통 유틸리티 (미구현)
 ├── demo/
-│   ├── vulnerable_samples/    # 의도적으로 취약한 코드 샘플
-│   └── demo_script.py         # 데모 실행 스크립트
+│   ├── vulnerable_samples/    # 의도적으로 취약한 코드 샘플 (미구현)
+│   ├── results/               # 데모 스캔 결과 저장
+│   └── demo_script.py         # 데모 실행 스크립트 (미구현)
 ├── tests/
-│   ├── test_scanner.py
-│   ├── test_formatter.py
+│   ├── test_scanner.py        # (미구현)
+│   ├── test_formatter.py      # (미구현)
 │   └── fixtures/              # 테스트 데이터
+├── prompts/                   # 단계별 구현 가이드 (중요!)
+│   ├── 01_setup_mcp_server.md
+│   ├── 02_pattern_detector.md
+│   ├── 03_bandit_wrapper.md
+│   ├── 04_sql_injection_detector.md
+│   ├── 05_formatter.md
+│   ├── 06_semgrep_wrapper.md
+│   ├── 07_vulnerable_samples.md
+│   ├── 08_demo_script.md
+│   ├── 09_tests.md
+│   └── 10_integration.md
+├── data/
+│   └── expected_vulnerabilities.json  # 검증용 예상 취약점 데이터
 ├── rules/                     # 커스텀 보안 규칙
 │   └── skt_guidelines.yaml    # SKT 특화 코딩 표준 (해당되는 경우)
+├── logs/                      # MCP 서버 로그 디렉토리
+├── .env.example               # 환경 변수 템플릿
 ├── requirements.txt           # 프로덕션 의존성
 ├── requirements-dev.txt       # 개발 의존성
-├── mcp_config.json           # MCP 서버 설정
-├── README.md                 # 프로젝트 제안서
+├── mcp_config.json           # MCP 서버 설정 (완료)
+├── README.md                 # 프로젝트 제안서 (완료)
 └── CLAUDE.md                 # 이 파일
 ```
 
