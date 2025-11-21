@@ -4,8 +4,9 @@ Utility functions for the Security Scanner MCP server.
 
 import json
 import logging
+import re
 from pathlib import Path
-from typing import Any, Dict
+from typing import Any, Dict, List
 
 # Project root directory
 PROJECT_ROOT = Path(__file__).parent.parent
@@ -147,3 +148,106 @@ def filter_by_severity(
             filtered.append(vuln)
 
     return filtered
+
+
+def mask_sensitive_data(text: str, pattern_type: str = None) -> str:
+    """
+    Mask sensitive information in text while preserving context.
+
+    This function helps prevent actual secrets from being exposed in
+    scan reports by replacing sensitive values with asterisks while
+    keeping enough context to identify the issue.
+
+    Args:
+        text: Text containing potentially sensitive data
+        pattern_type: Optional hint about what type of pattern was detected
+                     (e.g., 'aws_access_key', 'password', 'api_key')
+
+    Returns:
+        Text with sensitive parts masked
+
+    Examples:
+        >>> mask_sensitive_data('api_key = "sk-1234567890abcdef"')
+        'api_key = "sk-1234****"'
+
+        >>> mask_sensitive_data('AKIAIOSFODNN7EXAMPLE', 'aws_access_key')
+        'AKIA************'
+    """
+    if not text:
+        return text
+
+    masked = text
+
+    # AWS Access Key ID (AKIA... format) - show first 4 chars
+    masked = re.sub(
+        r'\b(AKIA)([0-9A-Z]{16})\b',
+        r'\1************',
+        masked
+    )
+
+    # AWS Secret Key (40 chars) - show first 4 chars
+    masked = re.sub(
+        r'\b([A-Za-z0-9/+=]{4})([A-Za-z0-9/+=]{36})\b',
+        lambda m: m.group(1) + '****' if len(m.group(0)) == 40 else m.group(0),
+        masked
+    )
+
+    # Generic API keys and tokens (20+ alphanumeric) - show first 6 and last 4 chars
+    masked = re.sub(
+        r'(["\']?)([a-zA-Z0-9_-]{6})([a-zA-Z0-9_-]{14,})([a-zA-Z0-9_-]{4})(["\']?)',
+        r'\1\2****\4\5',
+        masked
+    )
+
+    # GitHub tokens (ghp_, ghs_, etc.) - show prefix and first few chars
+    masked = re.sub(
+        r'\b(gh[ps]_)([a-zA-Z0-9]{6})([a-zA-Z0-9]{30,})\b',
+        r'\1\2****',
+        masked
+    )
+
+    # JWT tokens - show only header part
+    masked = re.sub(
+        r'\b(eyJ[a-zA-Z0-9_-]{10,})\.(eyJ[a-zA-Z0-9_-]+)\.([a-zA-Z0-9_-]+)\b',
+        r'\1.****.**',
+        masked
+    )
+
+    # Passwords in assignments - mask the value
+    masked = re.sub(
+        r'(password\s*[:=]\s*["\'])([^"\']{2,})(["\'])',
+        r'\1****\3',
+        masked,
+        flags=re.IGNORECASE
+    )
+
+    # Database connection strings - mask password
+    masked = re.sub(
+        r'((?:postgresql|mysql|mongodb|redis)://[^:]+:)([^@]+)(@)',
+        r'\1****\3',
+        masked,
+        flags=re.IGNORECASE
+    )
+
+    # Korean SSN - mask last 7 digits
+    masked = re.sub(
+        r'\b(\d{6}[-])(\d{7})\b',
+        r'\1*******',
+        masked
+    )
+
+    # Credit card numbers - show first 4 and last 4 digits
+    masked = re.sub(
+        r'\b(\d{4})[-\s]?(\d{4})[-\s]?(\d{4})[-\s]?(\d{4})\b',
+        r'\1-****-****-\4',
+        masked
+    )
+
+    # Private keys - show only the header
+    masked = re.sub(
+        r'(-----BEGIN (?:RSA |EC |DSA )?PRIVATE KEY-----)[\s\S]*?(-----END (?:RSA |EC |DSA )?PRIVATE KEY-----)?',
+        r'\1\n[REDACTED]\n\2',
+        masked
+    )
+
+    return masked

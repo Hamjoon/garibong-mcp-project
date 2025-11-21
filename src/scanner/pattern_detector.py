@@ -5,7 +5,13 @@ Detects hardcoded secrets, credentials, and sensitive information patterns.
 """
 
 import re
+import sys
+from pathlib import Path
 from typing import Dict, List, Any
+
+# Add parent directory to path for imports
+sys.path.insert(0, str(Path(__file__).parent.parent))
+from utils import mask_sensitive_data
 
 # Security patterns with regex, severity, and descriptions
 SECURITY_PATTERNS = {
@@ -156,16 +162,15 @@ def scan_patterns(file_path: str, code: str) -> List[Dict[str, Any]]:
                 if is_false_positive(line, pattern_name):
                     continue
 
-                # Extract matched text (mask sensitive parts)
-                matched_text = match.group(0)
-                if len(matched_text) > 50:
-                    # Truncate long matches for display
-                    matched_text = matched_text[:47] + "..."
-
-                # Mask the actual secret value for security
+                # Extract and mask the code snippet to avoid exposing secrets
                 code_snippet = line.strip()
-                if len(code_snippet) > 100:
-                    code_snippet = code_snippet[:97] + "..."
+
+                # Apply masking to prevent actual secrets from appearing in reports
+                masked_snippet = mask_sensitive_data(code_snippet, pattern_name)
+
+                # Truncate if still too long after masking
+                if len(masked_snippet) > 100:
+                    masked_snippet = masked_snippet[:97] + "..."
 
                 vulnerability = {
                     "id": f"pattern-{pattern_name}",
@@ -173,7 +178,7 @@ def scan_patterns(file_path: str, code: str) -> List[Dict[str, Any]]:
                     "title": pattern_info["title"],
                     "description": pattern_info["description"],
                     "line_number": line_num,
-                    "code_snippet": code_snippet,
+                    "code_snippet": masked_snippet,
                     "pattern_type": pattern_name,
                     "file_path": file_path,
                     "scanner": "pattern_detector",
