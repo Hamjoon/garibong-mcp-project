@@ -138,7 +138,7 @@ def scan_file(file_path: Path, verbose: bool = False) -> Dict[str, Any]:
         print("  Running Bandit...", end="", flush=True)
     start_time = time.time()
     try:
-        bandit_vulns = scan_with_bandit(str(file_path), code)
+        bandit_vulns = scan_with_bandit(str(file_path))
         all_vulnerabilities.extend(bandit_vulns)
         elapsed = time.time() - start_time
         scanner_times["bandit"] = elapsed

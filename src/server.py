@@ -218,7 +218,7 @@ class SecurityScannerServer:
                 logger.info("Running semgrep scanner...")
                 try:
                     from scanner.semgrep_wrapper import scan_with_semgrep
-                    semgrep_results = scan_with_semgrep(tmp_file_path)
+                    semgrep_results = scan_with_semgrep(tmp_file_path, code)
                     all_vulnerabilities.extend(semgrep_results)
                     logger.info(f"Semgrep found {len(semgrep_results)} issues")
                 except ImportError:
